@@ -60,7 +60,7 @@ Sample accounts:
 
 The password for these sample accounts is `BidSquare2026!`. They are local project accounts using reserved `.test` email addresses, not real people’s accounts. Change or remove them before exposing the app beyond your development machine. The seeder is safe to run again.
 
-The sample listing photographs are downloaded from Unsplash and stored locally so listing images work without a runtime image-service dependency.
+Listing photographs are stored locally so they work without a runtime image-service dependency. The printer and laptop listings use the supplied photos in `assets/images/uploads/`.
 
 ## Database relationship design
 
@@ -119,7 +119,7 @@ erDiagram
 - Registration uses `password_hash`; login verifies with `password_verify`. New users can select only seller or bidder. Admin accounts are assigned manually by the database owner.
 - Role checks guard seller, bidder and administrator pages. Mutating forms use session-backed CSRF tokens, and output is escaped.
 - Administrators can create and edit accounts and delete accounts that have no auction references. Accounts with listing/bid/result history are disabled instead of physically deleted, preserving those records.
-- All signed-in users can edit and use the Delete action on their own active listings. Administrators can edit active listings and delete any listing. A listing without bids or an auction result is physically deleted; one with auction history is removed from public view so its records are preserved. Starting price and closing time are locked after a bid is placed.
+- All signed-in users can edit and use the Delete action on their own active listings. Sellers can extend an active listing's current closing date by two calendar months, including after bids have been placed. Administrators can edit active listings and delete any listing. A listing without bids or an auction result is physically deleted; one with auction history is removed from public view so its records are preserved. Starting price and closing time remain locked in the edit form after a bid is placed.
 - Bids and auction results are intentionally immutable from management screens: bids are created by placing a bid, and auction results are generated when auctions close.
 - Auction browsing supports text search, category filtering, price sorting, bid counts and JavaScript countdowns.
 - The site footer provides a direct WhatsApp contact link, and auction pages provide WhatsApp, Facebook and Telegram share links plus a copy-link action for Instagram. Completed-auction winners see a WhatsApp contact button for the seller; the configured contact number is in `config/config.php`.

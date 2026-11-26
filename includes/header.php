@@ -18,7 +18,7 @@ $flash = take_flash();
     <a class="brand" href="<?= e(BASE_URL) ?>/index.php" aria-label="BidSquare home"><img src="<?= e(BASE_URL) ?>/assets/images/LOGO.png" alt="BidSquare"></a>
     <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false"><img src="<?= e(BASE_URL) ?>/assets/images/icons/menu.svg" alt=""></button>
     <nav class="main-nav" aria-label="Main navigation">
-        <a href="<?= e(BASE_URL) ?>/index.php">Explore</a>
+        <a href="<?= e(BASE_URL) ?>/index.php?status=active#auctions">Explore</a>
         <?php if ($user): ?>
             <a href="<?= e(BASE_URL) ?>/seller/dashboard.php">My listings</a>
             <?php if ($user['role'] === 'bidder'): ?><a href="<?= e(BASE_URL) ?>/bidder/dashboard.php">My bids</a><?php endif; ?>

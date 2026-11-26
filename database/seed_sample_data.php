@@ -65,6 +65,24 @@ try {
             'end_time' => date('Y-m-d H:i:s', time() - 3600),
             'status' => 'closed',
         ],
+        [
+            'title' => 'HP LaserJet Printer',
+            'description' => 'HP LaserJet printer shown in the supplied photo. Confirm the exact model, condition, and included accessories with the seller before bidding.',
+            'category' => 'Electronics',
+            'image' => 'download.jpg',
+            'starting_price' => '20000.00',
+            'end_time' => date('Y-m-d H:i:s', time() + 604800),
+            'status' => 'active',
+        ],
+        [
+            'title' => 'Apple MacBook Laptop',
+            'description' => 'Apple laptop shown in the supplied photo. Confirm the exact model, specifications, condition, and included accessories with the seller before bidding.',
+            'category' => 'Electronics',
+            'image' => 'uhhh.jpg',
+            'starting_price' => '40000.00',
+            'end_time' => date('Y-m-d H:i:s', time() + 604800),
+            'status' => 'active',
+        ],
     ];
 
     $itemIds = [];

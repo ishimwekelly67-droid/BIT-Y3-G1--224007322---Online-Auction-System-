@@ -6,7 +6,43 @@ close_expired_auctions();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $itemId = filter_input(INPUT_POST, 'item_id', FILTER_VALIDATE_INT);
-    if (!$itemId || (string) ($_POST['action'] ?? '') !== 'delete_item') {
+    $action = (string) ($_POST['action'] ?? '');
+    if (!$itemId || $itemId < 1) {
+        set_flash('error', 'Invalid listing action.');
+    } elseif ($action === 'extend_auction') {
+        $pdo = db();
+        $pdo->beginTransaction();
+        try {
+            $lock = $pdo->prepare(
+                "SELECT item_id FROM items
+                 WHERE item_id = ? AND seller_id = ? AND status = 'active' AND end_time > NOW()
+                 FOR UPDATE"
+            );
+            $lock->execute([$itemId, $user['user_id']]);
+            if (!$lock->fetch()) {
+                $pdo->rollBack();
+                set_flash('error', 'This active auction could not be found or has already ended.');
+            } else {
+                $extend = $pdo->prepare(
+                    "UPDATE items SET end_time = DATE_ADD(end_time, INTERVAL 2 MONTH)
+                     WHERE item_id = ? AND seller_id = ? AND status = 'active' AND end_time > NOW()"
+                );
+                $extend->execute([$itemId, $user['user_id']]);
+                if ($extend->rowCount() !== 1) {
+                    $pdo->rollBack();
+                    set_flash('error', 'This auction could not be extended because it has already ended.');
+                } else {
+                    $pdo->commit();
+                    set_flash('success', 'Auction closing date extended by two months.');
+                }
+            }
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $exception;
+        }
+    } elseif ($action !== 'delete_item') {
         set_flash('error', 'Invalid listing action.');
     } else {
         $pdo = db();
@@ -61,7 +97,7 @@ require dirname(__DIR__) . '/includes/header.php';
 <section class="page-heading heading-with-action"><div><span class="eyebrow">Seller studio</span><h1>Your auctions</h1><p class="muted">Track your listings, bids and completed results.</p></div><a class="button" href="<?= e(BASE_URL) ?>/seller/create.php"><img class="icon-inline icon-light" src="<?= e(BASE_URL) ?>/assets/images/icons/plus.svg" alt=""> List an item</a></section>
 <section class="section-block">
     <?php if ($items): ?><div class="table-wrap"><table><thead><tr><th>Item</th><th>Status</th><th>Current bid</th><th>Bids</th><th>Ends</th><th>Result</th><th>Actions</th></tr></thead><tbody>
-    <?php foreach ($items as $item): ?><tr><td><div class="table-item"><img src="<?= e(item_image_url($item['image'])) ?>" alt=""><div><a href="<?= e(BASE_URL) ?>/auctions/show.php?id=<?= (int) $item['item_id'] ?>"><strong><?= e($item['title']) ?></strong></a><small><?= e($item['category']) ?></small></div></div></td><td><span class="status-pill status-<?= e($item['status']) ?>"><?= ucfirst(e($item['status'])) ?></span></td><td><?= e(format_money($item['current_bid'])) ?></td><td><?= (int) $item['bid_count'] ?></td><td><?= e(date('M j, Y · g:i A', strtotime($item['end_time']))) ?></td><td><?php if ($item['status'] === 'closed' && $item['winner_id']): ?><strong><?= e(format_money($item['final_price'])) ?></strong><small><?= e($item['winner_name']) ?></small><?php elseif ($item['status'] === 'closed'): ?>No bids<?php else: ?>—<?php endif; ?></td><td class="action-cell"><?php if ($item['status'] === 'active'): ?><a class="text-link" href="<?= e(BASE_URL) ?>/seller/edit.php?id=<?= (int) $item['item_id'] ?>">Edit</a><form method="post" class="inline-action" onsubmit="return confirm('Delete this listing? Listings with bid history will be removed from public view to preserve those records.')"><?= csrf_field() ?><input type="hidden" name="action" value="delete_item"><input type="hidden" name="item_id" value="<?= (int) $item['item_id'] ?>"><button class="text-link danger-link" type="submit">Delete</button></form><?php elseif ($item['status'] === 'removed'): ?>Removed<?php else: ?>—<?php endif; ?></td></tr><?php endforeach; ?>
+    <?php foreach ($items as $item): ?><tr><td><div class="table-item"><img src="<?= e(item_image_url($item['image'])) ?>" alt=""><div><a href="<?= e(BASE_URL) ?>/auctions/show.php?id=<?= (int) $item['item_id'] ?>"><strong><?= e($item['title']) ?></strong></a><small><?= e($item['category']) ?></small></div></div></td><td><span class="status-pill status-<?= e($item['status']) ?>"><?= ucfirst(e($item['status'])) ?></span></td><td><?= e(format_money($item['current_bid'])) ?></td><td><?= (int) $item['bid_count'] ?></td><td><?= e(date('M j, Y · g:i A', strtotime($item['end_time']))) ?></td><td><?php if ($item['status'] === 'closed' && $item['winner_id']): ?><strong><?= e(format_money($item['final_price'])) ?></strong><small><?= e($item['winner_name']) ?></small><?php elseif ($item['status'] === 'closed'): ?>No bids<?php else: ?>—<?php endif; ?></td><td class="action-cell"><?php if ($item['status'] === 'active'): ?><form method="post" class="inline-action" onsubmit="return confirm('Add two calendar months to this auction’s current closing date? This also applies if bids have been placed.')"><?= csrf_field() ?><input type="hidden" name="action" value="extend_auction"><input type="hidden" name="item_id" value="<?= (int) $item['item_id'] ?>"><button class="text-link" type="submit">Add 2 months</button></form><a class="text-link" href="<?= e(BASE_URL) ?>/seller/edit.php?id=<?= (int) $item['item_id'] ?>">Edit</a><form method="post" class="inline-action" onsubmit="return confirm('Delete this listing? Listings with bid history will be removed from public view to preserve those records.')"><?= csrf_field() ?><input type="hidden" name="action" value="delete_item"><input type="hidden" name="item_id" value="<?= (int) $item['item_id'] ?>"><button class="text-link danger-link" type="submit">Delete</button></form><?php elseif ($item['status'] === 'removed'): ?>Removed<?php else: ?>—<?php endif; ?></td></tr><?php endforeach; ?>
     </tbody></table></div><?php else: ?><div class="empty-state"><div class="empty-icon"><img src="<?= e(BASE_URL) ?>/assets/images/icons/plus.svg" alt=""></div><h3>Your first auction starts here</h3><p>List an item and let bidders compete for it.</p><a class="button" href="<?= e(BASE_URL) ?>/seller/create.php">List an item</a></div><?php endif; ?>
 </section>
 <?php require dirname(__DIR__) . '/includes/footer.php'; ?>
