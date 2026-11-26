@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="650" viewBox="0 0 900 650" role="img" aria-label="Auction item placeholder">
+  <rect width="900" height="650" fill="#f1eee8"/>
+  <circle cx="450" cy="292" r="118" fill="#e2ded5"/>
+  <path d="M450 205l25 62 67 5-51 43 16 65-57-35-57 35 16-65-51-43 67-5z" fill="#9b7955"/>
+  <text x="450" y="500" text-anchor="middle" fill="#746b60" font-family="Arial,sans-serif" font-size="26">Auction item</text>
+</svg>
